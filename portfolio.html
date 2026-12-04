@@ -1,0 +1,612 @@
+<title>תיק ההשקעות שלי</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700&family=IBM+Plex+Sans+Hebrew:wght@400;500;600&display=swap">
+<style>
+/* Layout: mobile-first ledger — sticky header with tabs, one column on phones, two on wide screens; floating "add" button */
+:root {
+  --bg: #EDF1EE; --surface: #FFFFFF; --surface-2: #E2E9E5; --fg: #12201A; --muted: #5A6B63; --line: #D2DCD6;
+  --accent: #0F5C47; --accent-fg: #FFFFFF; --accent-soft: #D7E8E1;
+  --gain: #15794B; --gain-bg: #DCEFE4; --loss: #B3382E; --loss-bg: #F6E0DC; --warn-bg: #FBF0D9; --warn-fg: #7A5410;
+  --c1: #0F5C47; --c2: #3485AD; --c3: #C98528; --c4: #85579F; --c5: #BD4A66; --c6: #6A8A36; --c7: #98A69F;
+  --font-display: "Rubik", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans Hebrew", "Rubik", "Segoe UI", system-ui, sans-serif;
+  --r: 14px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0D1512; --surface: #14201B; --surface-2: #1B2A24; --fg: #E5EDE8; --muted: #93A59C; --line: #283830;
+  --accent: #4CC79A; --accent-fg: #08180F; --accent-soft: #1A3A2D;
+  --gain: #52CC8E; --gain-bg: #163326; --loss: #F2796C; --loss-bg: #3A1D1A; --warn-bg: #3A2E14; --warn-fg: #F0C674;
+  --c1: #4CC79A; --c2: #67B5DE; --c3: #E7A94F; --c4: #B58BD8; --c5: #E57D96; --c6: #A0BE63; --c7: #6C7B74;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0D1512; --surface: #14201B; --surface-2: #1B2A24; --fg: #E5EDE8; --muted: #93A59C; --line: #283830;
+  --accent: #4CC79A; --accent-fg: #08180F; --accent-soft: #1A3A2D;
+  --gain: #52CC8E; --gain-bg: #163326; --loss: #F2796C; --loss-bg: #3A1D1A; --warn-bg: #3A2E14; --warn-fg: #F0C674;
+  --c1: #4CC79A; --c2: #67B5DE; --c3: #E7A94F; --c4: #B58BD8; --c5: #E57D96; --c6: #A0BE63; --c7: #6C7B74;
+  color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+#app { min-height: 100%; }
+.num { font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+.wrap { max-width: 980px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px 8px; flex-wrap: wrap; }
+h1 { font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+.status { font-size: 0.78rem; color: var(--muted); }
+.status.err { color: var(--loss); }
+.ctrls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.seg { display: inline-flex; background: var(--surface-2); border-radius: 999px; padding: 3px; }
+.seg button { border: 0; background: transparent; color: var(--muted); font: 600 0.82rem var(--font-body); padding: 4px 12px; border-radius: 999px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+.fx { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); }
+.fx input { width: 70px; }
+nav.tabs { display: flex; gap: 4px; }
+nav.tabs a { flex: 1; text-align: center; text-decoration: none; color: var(--muted); font-weight: 600; padding: 10px 4px; border-bottom: 3px solid transparent; }
+nav.tabs a[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
+
+main { padding-block: 20px 120px; display: grid; gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; min-width: 0; }
+.card h2 { font-family: var(--font-display); font-size: 1rem; font-weight: 600; margin: 0 0 12px; }
+.label { font-size: 0.75rem; letter-spacing: 0.04em; color: var(--muted); font-weight: 500; }
+
+.hero-total { display: grid; gap: 4px; }
+.big { font-family: var(--font-display); font-size: clamp(2rem, 7vw, 2.8rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-top: 16px; }
+.kpi { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; display: grid; gap: 2px; }
+.kpi .v { font-weight: 600; font-size: 1.05rem; }
+.pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+.up { color: var(--gain); } .down { color: var(--loss); }
+.pill.up { background: var(--gain-bg); } .pill.down { background: var(--loss-bg); }
+
+.two { display: grid; gap: 16px; grid-template-columns: 1fr; }
+@media (min-width: 760px) { .two { grid-template-columns: 1fr 1fr; } }
+.donut-wrap { display: grid; grid-template-columns: 160px 1fr; gap: 16px; align-items: center; }
+@media (max-width: 420px) { .donut-wrap { grid-template-columns: 1fr; justify-items: center; } }
+.donut-wrap svg { width: 160px; height: 160px; max-width: 100%; }
+.legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; width: 100%; min-width: 0; }
+.legend li { display: grid; grid-template-columns: 10px 1fr auto; gap: 8px; align-items: center; font-size: 0.88rem; }
+.sw { width: 10px; height: 10px; border-radius: 3px; }
+
+.hlist { display: grid; gap: 0; }
+.hrow { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.hrow:first-child { border-top: 0; }
+.sym { font-family: var(--font-display); font-weight: 600; }
+.sub { font-size: 0.8rem; color: var(--muted); }
+.end { text-align: left; display: grid; gap: 2px; justify-items: end; }
+.hmeta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-size: 0.8rem; color: var(--muted); }
+.price-edit { display: inline-flex; align-items: center; gap: 6px; }
+.price-edit input { width: 96px; padding: 4px 8px; }
+.stale { color: var(--warn-fg); background: var(--warn-bg); padding: 1px 6px; border-radius: 6px; }
+
+.tlist { display: grid; }
+.trow { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.trow:first-child { border-top: 0; }
+.tag { font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); color: var(--muted); }
+.tag.buy { background: var(--accent-soft); color: var(--accent); }
+.tag.sell { background: var(--loss-bg); color: var(--loss); }
+.tag.div { background: var(--warn-bg); color: var(--warn-fg); }
+.tactions { display: flex; gap: 6px; }
+
+input, select, textarea { font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button { font: inherit; cursor: pointer; }
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--fg); padding: 8px 14px; border-radius: 10px; font-weight: 600; }
+.btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); padding: 4px 8px; font-size: 0.82rem; }
+.btn.danger { color: var(--loss); }
+.btn.sm { padding: 4px 10px; font-size: 0.82rem; }
+
+.fab { position: fixed; left: calc(max(16px, env(safe-area-inset-left, 0px)) + 4px); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 6; border: 0; background: var(--accent); color: var(--accent-fg); font: 600 1rem var(--font-body); padding: 14px 20px; border-radius: 999px; box-shadow: 0 6px 18px rgb(0 0 0 / .22); }
+
+.empty { text-align: center; padding: 32px 18px; display: grid; gap: 12px; justify-items: center; }
+.empty p { margin: 0; color: var(--muted); max-width: 42ch; }
+.banner { background: var(--warn-bg); color: var(--warn-fg); border-radius: 10px; padding: 10px 14px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: 0.88rem; }
+
+dialog { border: 0; border-radius: 18px; padding: 0; width: min(520px, calc(100vw - 24px)); background: var(--surface); color: var(--fg); box-shadow: 0 20px 60px rgb(0 0 0 / .35); }
+dialog::backdrop { background: rgb(5 15 10 / .5); }
+.form { padding: 20px; display: grid; gap: 12px; }
+.form h2 { font-family: var(--font-display); margin: 0; font-size: 1.15rem; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field { display: grid; gap: 4px; min-width: 0; }
+.field span { font-size: 0.78rem; color: var(--muted); font-weight: 500; }
+.formerr { color: var(--loss); font-size: 0.85rem; min-height: 1.2em; }
+.factions { display: flex; gap: 8px; justify-content: flex-start; }
+
+.tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.note { font-size: 0.8rem; color: var(--muted); margin: 0; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div id="app" dir="rtl" lang="he">
+  <header>
+    <div class="wrap">
+      <div class="bar">
+        <div>
+          <h1>תיק ההשקעות שלי</h1>
+          <div class="status" id="status" aria-live="polite">טוען…</div>
+        </div>
+        <div class="ctrls">
+          <label class="fx">USD/ILS <input id="fx" class="num" type="number" step="0.001" min="0.1" inputmode="decimal"></label>
+          <div class="seg" role="group" aria-label="מטבע תצוגה">
+            <button type="button" id="base-ILS" aria-pressed="true">₪</button>
+            <button type="button" id="base-USD" aria-pressed="false">$</button>
+          </div>
+        </div>
+      </div>
+      <nav class="tabs" aria-label="ניווט">
+        <a href="#overview" data-tab="overview">סקירה</a>
+        <a href="#holdings" data-tab="holdings">אחזקות</a>
+        <a href="#transactions" data-tab="transactions">עסקאות</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap" id="main"></main>
+
+  <button class="fab" type="button" id="fab">+ עסקה חדשה</button>
+
+  <dialog id="dlg">
+    <form class="form" id="txform" novalidate>
+      <h2 id="dlg-title">עסקה חדשה</h2>
+      <div class="grid2">
+        <label class="field"><span>סוג</span>
+          <select id="f-type"><option value="buy">קנייה</option><option value="sell">מכירה</option><option value="div">דיבידנד</option></select>
+        </label>
+        <label class="field"><span>תאריך</span><input id="f-date" type="date" required></label>
+      </div>
+      <div class="grid2">
+        <label class="field"><span>סימול</span><input id="f-symbol" list="symbols" autocomplete="off" placeholder="VOO, AAPL, 1159250" required></label>
+        <label class="field"><span>מטבע</span>
+          <select id="f-cur"><option value="USD">דולר ($)</option><option value="ILS">שקל (₪)</option></select>
+        </label>
+      </div>
+      <datalist id="symbols"></datalist>
+      <label class="field"><span>שם (לא חובה)</span><input id="f-name" placeholder="למשל Vanguard S&amp;P 500"></label>
+      <div class="grid2" id="qp-row">
+        <label class="field" id="qty-field"><span>כמות יחידות</span><input id="f-qty" class="num" type="number" step="any" min="0" inputmode="decimal"></label>
+        <label class="field"><span id="price-label">מחיר ליחידה</span><input id="f-price" class="num" type="number" step="any" min="0" inputmode="decimal"></label>
+      </div>
+      <label class="field"><span>עמלה / מס</span><input id="f-fee" class="num" type="number" step="any" min="0" value="0" inputmode="decimal"></label>
+      <div class="formerr" id="formerr" role="alert"></div>
+      <div class="factions">
+        <button class="btn primary" type="submit" id="f-submit">שמירה</button>
+        <button class="btn" type="button" id="f-cancel">ביטול</button>
+      </div>
+    </form>
+  </dialog>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const TABS = ["overview", "holdings", "transactions"];
+  const LS_KEY = "portfolio-local-v1";
+
+  let state = blankState();
+  let loaded = false;
+  let docRef = null;           // db document (null = local fallback)
+  let mode = "loading";        // "db" | "local" | "loading"
+  let dirty = false, saving = false, again = false, saveTimer = null;
+  let editingId = null;
+  let confirmDel = null;
+  let downloads = null;
+
+  function blankState() { return { txns: [], prices: {}, fx: 3.65, base: "ILS", sample: false }; }
+  function normalize(d) {
+    const s = blankState();
+    if (!d) return s;
+    const c = JSON.parse(JSON.stringify(d));
+    if (Array.isArray(c.txns)) s.txns = c.txns.filter(t => t && typeof t === "object");
+    if (c.prices && typeof c.prices === "object") s.prices = c.prices;
+    if (Number(c.fx) > 0) s.fx = Number(c.fx);
+    if (c.base === "USD" || c.base === "ILS") s.base = c.base;
+    s.sample = !!c.sample;
+    return s;
+  }
+
+  // ---------- DOM helper (text only, never markup) ----------
+  function h(tag, attrs, ...kids) {
+    const el = document.createElement(tag);
+    if (attrs) for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : String(v));
+    }
+    for (const k of kids.flat()) if (k != null && k !== false) el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+    return el;
+  }
+  const SVGNS = "http://www.w3.org/2000/svg";
+  function s(tag, attrs) { const el = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, String(v)); return el; }
+
+  // ---------- formatting ----------
+  const nfCache = {};
+  function money(v, cur) {
+    const digits = Math.abs(v) >= 10000 ? 0 : 2;
+    const key = cur + digits;
+    nfCache[key] ||= new Intl.NumberFormat("he-IL", { style: "currency", currency: cur, minimumFractionDigits: digits, maximumFractionDigits: digits });
+    return nfCache[key].format(v || 0);
+  }
+  const pctF = new Intl.NumberFormat("he-IL", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" });
+  const qtyF = new Intl.NumberFormat("he-IL", { maximumFractionDigits: 4 });
+  const dateF = new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "short", year: "numeric" });
+  function fmtDate(iso) { const d = new Date(iso + "T00:00:00"); return isNaN(d) ? iso : dateF.format(d); }
+  function signCls(v) { return v > 0.000001 ? "up" : v < -0.000001 ? "down" : ""; }
+  function today() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+  function toBase(amount, cur) {
+    const b = state.base, fx = state.fx || 1;
+    if (cur === b) return amount;
+    return cur === "USD" ? amount * fx : amount / fx;
+  }
+  function daysSince(iso) { if (!iso) return Infinity; return (Date.now() - new Date(iso).getTime()) / 86400000; }
+
+  // ---------- portfolio math (average-cost method) ----------
+  function compute() {
+    const map = new Map();
+    const txs = [...state.txns].sort((a, b) => (a.date || "").localeCompare(b.date || "") || (a.created || 0) - (b.created || 0));
+    for (const t of txs) {
+      const sym = (t.symbol || "").toUpperCase();
+      if (!sym) continue;
+      let p = map.get(sym);
+      if (!p) { p = { symbol: sym, name: t.name || "", currency: t.currency || "USD", qty: 0, cost: 0, realized: 0, divs: 0, lastPrice: 0 }; map.set(sym, p); }
+      if (t.name) p.name = t.name;
+      const qty = Number(t.qty) || 0, price = Number(t.price) || 0, fee = Number(t.fee) || 0;
+      if (t.type === "buy") { p.cost += qty * price + fee; p.qty += qty; p.lastPrice = price; }
+      else if (t.type === "sell") {
+        const sold = Math.min(qty, p.qty);
+        const avg = p.qty > 0 ? p.cost / p.qty : 0;
+        p.realized += sold * price - fee - avg * sold;
+        p.cost -= avg * sold; p.qty -= sold; p.lastPrice = price;
+        if (p.qty < 1e-9) { p.qty = 0; p.cost = 0; }
+      } else if (t.type === "div") { p.divs += price - fee; }
+    }
+    const rows = [];
+    let value = 0, cost = 0, realized = 0, divs = 0;
+    for (const p of map.values()) {
+      const pr = state.prices[p.symbol];
+      const price = pr && Number(pr.price) > 0 ? Number(pr.price) : p.lastPrice;
+      const val = p.qty * price;
+      const r = { ...p, price, priceAt: pr ? pr.at : null, value: val, unreal: val - p.cost,
+        valueB: toBase(val, p.currency), costB: toBase(p.cost, p.currency),
+        realizedB: toBase(p.realized, p.currency), divsB: toBase(p.divs, p.currency) };
+      r.unrealB = r.valueB - r.costB;
+      value += r.valueB; cost += r.costB; realized += r.realizedB; divs += r.divsB;
+      rows.push(r);
+    }
+    const open = rows.filter(r => r.qty > 0).sort((a, b) => b.valueB - a.valueB);
+    const closed = rows.filter(r => r.qty === 0);
+    for (const r of open) r.weight = value > 0 ? r.valueB / value : 0;
+    return { open, closed, value, cost, unreal: value - cost, realized, divs };
+  }
+
+  // ---------- persistence ----------
+  function setStatus(text, err) { const el = $("status"); el.textContent = text; el.classList.toggle("err", !!err); }
+  function modeNote() { return mode === "db" ? "מסונכרן לחשבון שלך" : mode === "local" ? "נשמר בדפדפן הזה בלבד" : "טוען…"; }
+  function commit() { dirty = true; render(); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 350); }
+  async function flush() {
+    if (saving) { again = true; return; }
+    saving = true; setStatus("שומר…");
+    const body = JSON.parse(JSON.stringify(state));
+    try {
+      if (docRef) await docRef.set(body);
+      else { try { localStorage.setItem(LS_KEY, JSON.stringify(body)); } catch (e) { throw { code: "local" }; } }
+      setStatus("נשמר · " + modeNote());
+    } catch (e) {
+      const msg = e && e.code === "quota_exceeded" ? "השמירה נכשלה: נגמר המקום. מחק עסקאות ישנות או גבה ונקה."
+        : e && e.code === "local" ? "השמירה נכשלה: הדפדפן חוסם שמירה מקומית."
+        : "השמירה נכשלה. השינויים יישמרו בניסיון הבא.";
+      setStatus(msg, true);
+    }
+    saving = false;
+    if (again) { again = false; flush(); } else dirty = false;
+  }
+  function loadLocal() {
+    mode = "local";
+    try { const raw = localStorage.getItem(LS_KEY); state = normalize(raw ? JSON.parse(raw) : null); } catch (e) { state = blankState(); }
+    loaded = true; setStatus(modeNote()); render();
+  }
+  async function init() {
+    render();
+    const C = window.claude;
+    if (!C || typeof C.use !== "function") { loadLocal(); return; }
+    let db = null, user = null;
+    try { [db, user] = await Promise.all([C.use("db"), C.use("user")]); } catch (e) {}
+    try { downloads = await C.use("downloads"); } catch (e) { downloads = null; }
+    const uid = user ? await user.id().catch(() => null) : null;
+    if (!db || !uid) { loadLocal(); return; }
+    mode = "db";
+    docRef = db.doc("data/users/" + uid + "/portfolio");
+    const timer = setTimeout(() => { if (!loaded) setStatus("הנתונים עדיין לא נטענו. בדוק את החיבור לרשת.", true); }, 10000);
+    docRef.onSnapshot((snap) => {
+      if (!snap.metadata.fromCache) clearTimeout(timer);
+      if (dirty || saving || snap.metadata.hasPendingWrites) return;
+      state = normalize(snap.exists ? snap.data() : null);
+      loaded = true; setStatus(modeNote()); render();
+    }, (e) => {
+      clearTimeout(timer);
+      setStatus(e && e.code === "revoked" ? "אין גישה לנתונים בתצוגה הזו." : "החיבור לנתונים נקטע. רענן את הדף.", true);
+      loaded = true; render();
+    });
+  }
+
+  // ---------- sample data ----------
+  function loadSample() {
+    const now = Date.now();
+    const mk = (i, date, type, symbol, name, currency, qty, price, fee) => ({ id: "s" + i, created: now + i, date, type, symbol, name, currency, qty, price, fee });
+    state.txns = [
+      mk(1, "2024-02-12", "buy", "VOO", "Vanguard S&P 500 ETF", "USD", 12, 452.3, 2),
+      mk(2, "2024-06-03", "buy", "AAPL", "Apple", "USD", 20, 193.1, 2),
+      mk(3, "2024-09-18", "buy", "TA35", "קרן סל ת\"א 35", "ILS", 150, 21.4, 7),
+      mk(4, "2025-01-15", "buy", "VOO", "Vanguard S&P 500 ETF", "USD", 6, 540.2, 2),
+      mk(5, "2025-03-27", "div", "VOO", "Vanguard S&P 500 ETF", "USD", 0, 32.6, 8.15),
+      mk(6, "2025-05-08", "sell", "AAPL", "Apple", "USD", 8, 198.4, 2),
+      mk(7, "2025-07-21", "buy", "MSFT", "Microsoft", "USD", 7, 505.6, 2),
+      mk(8, "2025-10-02", "buy", "BOND-IL", "אג\"ח ממשלתי שקלי", "ILS", 400, 9.85, 6),
+    ];
+    const at = new Date().toISOString();
+    state.prices = { VOO: { price: 612.4, at }, AAPL: { price: 228.9, at }, TA35: { price: 27.6, at }, MSFT: { price: 489.2, at }, "BOND-IL": { price: 10.02, at } };
+    state.fx = 3.65; state.sample = true;
+    commit();
+  }
+  function clearAll() { const keepFx = state.fx, keepBase = state.base; state = blankState(); state.fx = keepFx; state.base = keepBase; commit(); }
+
+  // ---------- views ----------
+  function currentTab() { const t = location.hash.slice(1); return TABS.includes(t) ? t : "overview"; }
+
+  function pnlPill(v, base, pct) {
+    return h("span", { class: "pill " + signCls(v) }, h("span", { class: "num" }, money(v, base)),
+      pct != null && isFinite(pct) ? h("span", { class: "num" }, "(" + pctF.format(pct) + ")") : null);
+  }
+
+  function sampleBanner() {
+    if (!state.sample) return null;
+    return h("div", { class: "banner" }, "מוצגים נתוני דוגמה, לא התיק שלך.",
+      h("button", { class: "btn sm", type: "button", onclick: clearAll }, "ניקוי והתחלה עם הנתונים שלי"));
+  }
+
+  function emptyView() {
+    return h("section", { class: "card empty" },
+      h("h2", null, loaded ? "התיק עדיין ריק" : "טוען את התיק…"),
+      loaded ? h("p", null, "הוסף את הקנייה הראשונה עם הכפתור „עסקה חדשה”. האפליקציה תחשב כמות, מחיר ממוצע, רווח והפסד ופיזור.") : null,
+      loaded ? h("div", { class: "tools" },
+        h("button", { class: "btn primary", type: "button", onclick: () => openForm() }, "הוספת עסקה ראשונה"),
+        h("button", { class: "btn", type: "button", onclick: loadSample }, "הצגת נתוני דוגמה")) : null);
+  }
+
+  function donut(open, total) {
+    const COLORS = ["--c1", "--c2", "--c3", "--c4", "--c5", "--c6"];
+    let slices = open.slice(0, 6).map((r, i) => ({ label: r.symbol, sub: r.name, v: r.valueB, color: `var(${COLORS[i]})` }));
+    const rest = open.slice(6).reduce((a, r) => a + r.valueB, 0);
+    if (rest > 0) slices.push({ label: "אחר", sub: (open.length - 6) + " ניירות", v: rest, color: "var(--c7)" });
+    const svg = s("svg", { viewBox: "0 0 120 120", role: "img", "aria-label": "פיזור התיק לפי נייר" });
+    const R = 46, C = 2 * Math.PI * R;
+    svg.append(s("circle", { cx: 60, cy: 60, r: R, fill: "none", stroke: "var(--surface-2)", "stroke-width": 18 }));
+    let off = 0;
+    for (const sl of slices) {
+      const frac = total > 0 ? sl.v / total : 0;
+      if (frac <= 0) continue;
+      const len = Math.max(frac * C - (slices.length > 1 ? 1.2 : 0), 0.5);
+      svg.append(s("circle", { cx: 60, cy: 60, r: R, fill: "none", stroke: sl.color, "stroke-width": 18,
+        "stroke-dasharray": `${len} ${C - len}`, "stroke-dashoffset": -off, transform: "rotate(-90 60 60)" }));
+      off += frac * C;
+    }
+    const t1 = s("text", { x: 60, y: 57, "text-anchor": "middle", fill: "var(--muted)", "font-size": 8 }); t1.textContent = "ניירות";
+    const t2 = s("text", { x: 60, y: 72, "text-anchor": "middle", fill: "var(--fg)", "font-size": 16, "font-weight": 700 }); t2.textContent = String(open.length);
+    svg.append(t1, t2);
+    const legend = h("ul", { class: "legend" }, slices.map(sl => h("li", null,
+      h("span", { class: "sw", style: `background:${sl.color}` }),
+      h("span", { style: "min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }, h("b", { class: "sym" }, sl.label), " ", h("span", { class: "sub" }, sl.sub)),
+      h("span", { class: "num" }, pctF.format(total > 0 ? sl.v / total : 0).replace("+", "")))));
+    return h("div", { class: "donut-wrap" }, svg, legend);
+  }
+
+  function currencySplit(open, total) {
+    const by = {};
+    for (const r of open) by[r.currency] = (by[r.currency] || 0) + r.valueB;
+    return h("div", { class: "hlist" }, Object.entries(by).sort((a, b) => b[1] - a[1]).map(([cur, v]) =>
+      h("div", { class: "hrow" },
+        h("div", null, h("div", { class: "sym" }, cur === "USD" ? "דולר" : "שקל"), h("div", { class: "sub" }, cur === "USD" ? "ניירות הנסחרים בדולר" : "ניירות הנסחרים בשקל")),
+        h("div", { class: "end" }, h("span", { class: "num" }, money(v, state.base)), h("span", { class: "sub num" }, pctF.format(total > 0 ? v / total : 0).replace("+", ""))))));
+  }
+
+  function overview(c) {
+    const base = state.base;
+    const stale = c.open.filter(r => daysSince(r.priceAt) > 7).length;
+    return [
+      sampleBanner(),
+      h("section", { class: "card" },
+        h("div", { class: "hero-total" },
+          h("span", { class: "label" }, "שווי התיק"),
+          h("span", { class: "big num" }, money(c.value, base)),
+          h("div", null, pnlPill(c.unreal, base, c.cost > 0 ? c.unreal / c.cost : null), " ", h("span", { class: "sub" }, "רווח/הפסד על הפוזיציות הפתוחות"))),
+        h("div", { class: "kpis" },
+          kpi("עלות הפוזיציות", money(c.cost, base)),
+          kpi("רווח ממומש", money(c.realized, base), signCls(c.realized)),
+          kpi("דיבידנדים נטו", money(c.divs, base), signCls(c.divs)),
+          kpi("סה\"כ רווח", money(c.unreal + c.realized + c.divs, base), signCls(c.unreal + c.realized + c.divs))),
+        stale ? h("p", { class: "note", style: "margin-top:12px" }, h("span", { class: "stale" }, `${stale} מחירים לא עודכנו מעל שבוע`), " · עדכן אותם בלשונית „אחזקות”") : null),
+      h("div", { class: "two" },
+        h("section", { class: "card" }, h("h2", null, "פיזור לפי נייר"), donut(c.open, c.value)),
+        h("section", { class: "card" }, h("h2", null, "חשיפה למטבע"), currencySplit(c.open, c.value),
+          h("p", { class: "note", style: "margin-top:10px" }, "שער הדולר לחישוב: ", h("span", { class: "num" }, String(state.fx)), " ₪. אפשר לעדכן אותו בראש הדף."))),
+    ];
+  }
+  function kpi(label, value, cls) { return h("div", { class: "kpi" }, h("span", { class: "label" }, label), h("span", { class: "v num " + (cls || "") }, value)); }
+
+  function holdings(c) {
+    const base = state.base;
+    const list = h("div", { class: "hlist" }, c.open.map(r => {
+      const inp = h("input", { id: "price-" + r.symbol, class: "num", type: "number", step: "any", min: "0", inputmode: "decimal", value: String(r.price), "aria-label": "מחיר נוכחי של " + r.symbol });
+      inp.addEventListener("change", () => {
+        const v = Number(inp.value);
+        if (!(v > 0)) { inp.value = String(r.price); return; }
+        state.prices[r.symbol] = { price: v, at: new Date().toISOString() };
+        commit();
+      });
+      const avg = r.qty > 0 ? r.cost / r.qty : 0;
+      return h("div", { class: "hrow" },
+        h("div", { style: "min-width:0" }, h("div", { class: "sym" }, r.symbol), h("div", { class: "sub" }, r.name || "—")),
+        h("div", { class: "end" }, h("span", { class: "num", style: "font-weight:600" }, money(r.valueB, base)), pnlPill(r.unrealB, base, r.costB > 0 ? r.unrealB / r.costB : null)),
+        h("div", { class: "hmeta" },
+          h("span", null, "כמות ", h("span", { class: "num" }, qtyF.format(r.qty))),
+          h("span", null, "מחיר ממוצע ", h("span", { class: "num" }, money(avg, r.currency))),
+          h("span", null, "משקל ", h("span", { class: "num" }, pctF.format(r.weight).replace("+", ""))),
+          h("label", { class: "price-edit" }, "מחיר נוכחי (" + (r.currency === "USD" ? "$" : "₪") + ")", inp),
+          r.priceAt ? (daysSince(r.priceAt) > 7 ? h("span", { class: "stale" }, "עודכן " + fmtDate(r.priceAt.slice(0, 10))) : h("span", null, "עודכן " + fmtDate(r.priceAt.slice(0, 10))))
+            : h("span", { class: "stale" }, "לפי מחיר העסקה האחרונה")));
+    }));
+    const closed = c.closed.length ? h("section", { class: "card" }, h("h2", null, "פוזיציות סגורות"),
+      h("div", { class: "hlist" }, c.closed.map(r => h("div", { class: "hrow" },
+        h("div", null, h("div", { class: "sym" }, r.symbol), h("div", { class: "sub" }, r.name || "—")),
+        h("div", { class: "end" }, h("span", { class: "sub" }, "רווח ממומש"), pnlPill(r.realizedB + r.divsB, base)))))) : null;
+    return [sampleBanner(),
+      h("section", { class: "card" }, h("h2", null, `אחזקות פתוחות (${c.open.length})`),
+        c.open.length ? list : h("p", { class: "note" }, "אין כרגע אחזקות פתוחות."),
+        h("p", { class: "note", style: "margin-top:12px" }, "המחירים מתעדכנים ידנית: הקלד את המחיר הנוכחי ליד כל נייר.")),
+      closed];
+  }
+
+  function transactions() {
+    const TYPE = { buy: "קנייה", sell: "מכירה", div: "דיבידנד" };
+    const txs = [...state.txns].sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.created || 0) - (a.created || 0));
+    const list = h("div", { class: "tlist" }, txs.map(t => {
+      const amount = t.type === "div" ? Number(t.price) - Number(t.fee || 0) : Number(t.qty) * Number(t.price) + (t.type === "buy" ? 1 : -1) * Number(t.fee || 0);
+      const delBtn = confirmDel === t.id
+        ? h("button", { class: "btn sm danger", type: "button", onclick: () => { state.txns = state.txns.filter(x => x.id !== t.id); confirmDel = null; commit(); } }, "למחוק?")
+        : h("button", { class: "btn ghost", type: "button", "aria-label": "מחיקת עסקה", onclick: () => { confirmDel = t.id; render(); } }, "מחיקה");
+      return h("div", { class: "trow" },
+        h("span", { class: "tag " + t.type }, TYPE[t.type] || t.type),
+        h("div", { style: "min-width:0" },
+          h("div", null, h("b", { class: "sym" }, t.symbol), " ", h("span", { class: "sub" }, fmtDate(t.date))),
+          h("div", { class: "sub" }, t.type === "div" ? "סכום ברוטו " : h("span", null, h("span", { class: "num" }, qtyF.format(t.qty)), " × "),
+            h("span", { class: "num" }, money(Number(t.price), t.currency || "USD")),
+            Number(t.fee) ? h("span", null, " · עמלה ", h("span", { class: "num" }, money(Number(t.fee), t.currency || "USD"))) : null)),
+        h("div", { class: "end" },
+          h("span", { class: "num", style: "font-weight:600" }, money(amount, t.currency || "USD")),
+          h("div", { class: "tactions" }, h("button", { class: "btn ghost", type: "button", onclick: () => openForm(t) }, "עריכה"), delBtn)));
+    }));
+    const tools = h("div", { class: "tools" },
+      downloads ? h("button", { class: "btn sm", type: "button", onclick: exportJson }, "גיבוי לקובץ") : null,
+      h("label", { class: "btn sm", style: "cursor:pointer" }, "שחזור מגיבוי",
+        h("input", { type: "file", accept: ".json,application/json", hidden: true, id: "restore", onchange: importJson })),
+      state.txns.length ? h("button", { class: "btn sm danger", type: "button", onclick: () => { confirmDel = confirmDel === "__all" ? (clearAll(), null) : "__all"; render(); } },
+        confirmDel === "__all" ? "בטוח? כל העסקאות יימחקו" : "מחיקת הכול") : null);
+    return [sampleBanner(),
+      h("section", { class: "card" }, h("h2", null, `כל העסקאות (${txs.length})`), txs.length ? list : h("p", { class: "note" }, "עוד לא נרשמו עסקאות.")),
+      h("section", { class: "card" }, h("h2", null, "גיבוי"), tools,
+        h("p", { class: "note", style: "margin-top:10px" }, "הקובץ כולל את כל העסקאות והמחירים. שחזור מחליף את הנתונים הנוכחיים."))];
+  }
+
+  async function exportJson() {
+    if (!downloads) return;
+    try { await downloads.save({ filename: "portfolio-backup-" + today() + ".json", data: JSON.stringify(state, null, 2) }); setStatus("הגיבוי נשמר"); }
+    catch (e) { if (!(e && (e.code === "declined" || e.code === "dismissed"))) setStatus("שמירת הגיבוי לא הצליחה", true); }
+  }
+  function importJson(ev) {
+    const f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const d = JSON.parse(String(rd.result));
+        if (!d || !Array.isArray(d.txns)) throw 0;
+        state = normalize(d); commit(); setStatus("הנתונים שוחזרו מהגיבוי");
+      } catch (e) { setStatus("הקובץ אינו גיבוי תקין של התיק", true); }
+    };
+    rd.readAsText(f);
+  }
+
+  function render() {
+    const tab = currentTab();
+    document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.tab === tab ? "page" : "false"));
+    $("base-ILS").setAttribute("aria-pressed", String(state.base === "ILS"));
+    $("base-USD").setAttribute("aria-pressed", String(state.base === "USD"));
+    if (document.activeElement !== $("fx")) $("fx").value = String(state.fx);
+    const main = $("main");
+    // keep focus on a price input across re-render
+    const focusId = document.activeElement && document.activeElement.id && document.activeElement.id.startsWith("price-") ? document.activeElement.id : null;
+    main.replaceChildren();
+    if (!state.txns.length) { main.append(emptyView()); return; }
+    const c = compute();
+    const parts = tab === "holdings" ? holdings(c) : tab === "transactions" ? transactions() : overview(c);
+    for (const p of parts) if (p) main.append(p);
+    if (focusId && $(focusId)) $(focusId).focus();
+  }
+
+  // ---------- form ----------
+  const dlg = $("dlg");
+  function syncFormType() {
+    const isDiv = $("f-type").value === "div";
+    $("qty-field").hidden = isDiv;
+    $("price-label").textContent = isDiv ? "סכום הדיבידנד (ברוטו)" : "מחיר ליחידה";
+  }
+  function openForm(t) {
+    editingId = t ? t.id : null;
+    $("dlg-title").textContent = t ? "עריכת עסקה" : "עסקה חדשה";
+    $("f-type").value = t ? t.type : "buy";
+    $("f-date").value = t ? t.date : today();
+    $("f-symbol").value = t ? t.symbol : "";
+    $("f-name").value = t ? (t.name || "") : "";
+    $("f-cur").value = t ? (t.currency || "USD") : "USD";
+    $("f-qty").value = t && t.type !== "div" ? String(t.qty) : "";
+    $("f-price").value = t ? String(t.price) : "";
+    $("f-fee").value = t ? String(t.fee || 0) : "0";
+    $("formerr").textContent = "";
+    const known = [...new Set(state.txns.map(x => x.symbol))];
+    $("symbols").replaceChildren(...known.map(sy => h("option", { value: sy })));
+    syncFormType();
+    try { dlg.showModal(); } catch (e) { dlg.setAttribute("open", ""); }
+    $("f-symbol").focus();
+  }
+  $("f-type").addEventListener("change", syncFormType);
+  $("f-symbol").addEventListener("change", () => {
+    const sym = $("f-symbol").value.trim().toUpperCase();
+    const prev = [...state.txns].reverse().find(x => x.symbol === sym);
+    if (prev) { if (!$("f-name").value) $("f-name").value = prev.name || ""; $("f-cur").value = prev.currency || "USD"; }
+  });
+  $("f-cancel").addEventListener("click", () => dlg.close());
+  $("txform").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const type = $("f-type").value;
+    const symbol = $("f-symbol").value.trim().toUpperCase();
+    const qty = type === "div" ? 0 : Number($("f-qty").value);
+    const price = Number($("f-price").value);
+    const fee = Number($("f-fee").value || 0);
+    const date = $("f-date").value;
+    const currency = $("f-cur").value;
+    const err = (m) => { $("formerr").textContent = m; };
+    if (!symbol) return err("חסר סימול של הנייר.");
+    if (!date) return err("חסר תאריך.");
+    if (type !== "div" && !(qty > 0)) return err("הכמות צריכה להיות מספר גדול מאפס.");
+    if (!(price > 0)) return err(type === "div" ? "סכום הדיבידנד צריך להיות גדול מאפס." : "המחיר צריך להיות גדול מאפס.");
+    if (!(fee >= 0)) return err("העמלה לא יכולה להיות שלילית.");
+    if (type === "sell") {
+      const others = state.txns.filter(x => x.id !== editingId && x.symbol === symbol);
+      const held = others.reduce((a, x) => a + (x.type === "buy" ? Number(x.qty) : x.type === "sell" ? -Number(x.qty) : 0), 0);
+      if (qty > held + 1e-9) return err(`אפשר למכור עד ${qtyF.format(Math.max(held, 0))} יחידות של ${symbol}.`);
+    }
+    const rec = { type, symbol, name: $("f-name").value.trim(), currency, qty, price, fee, date };
+    if (editingId) state.txns = state.txns.map(x => x.id === editingId ? { ...x, ...rec } : x);
+    else state.txns.push({ id: "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), created: Date.now(), ...rec });
+    if (state.sample && !editingId) { /* real data added on top of sample: keep banner until cleared */ }
+    dlg.close();
+    if (!editingId && currentTab() === "overview" && state.txns.length === 1) location.hash = "#holdings";
+    commit();
+  });
+
+  // ---------- header controls ----------
+  $("fab").addEventListener("click", () => openForm());
+  $("base-ILS").addEventListener("click", () => { if (state.base !== "ILS") { state.base = "ILS"; commit(); } });
+  $("base-USD").addEventListener("click", () => { if (state.base !== "USD") { state.base = "USD"; commit(); } });
+  $("fx").addEventListener("change", () => { const v = Number($("fx").value); if (v > 0 && v !== state.fx) { state.fx = v; commit(); } else $("fx").value = String(state.fx); });
+  window.addEventListener("hashchange", () => { confirmDel = null; render(); window.scrollTo(0, 0); });
+
+  init();
+})();
+</script>
